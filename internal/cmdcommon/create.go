@@ -42,6 +42,69 @@ type CreateParams struct {
 	Debug            bool
 }
 
+// CreateContext carries the resolved project environment needed to build a
+// create request. It mirrors the values read from config/viper at command time.
+type CreateContext struct {
+	Project      string
+	ProjectType  string
+	Installation string
+	// IsEpic selects epic-specific assembly (Epic Name field, classic-only Name)
+	// instead of the standard issue assembly (parent, original estimate, epic
+	// link, sub-task handle).
+	IsEpic bool
+	// IssueTypes are the issue types configured for the project, used to resolve
+	// the case-sensitive sub-task handle for standard issues.
+	IssueTypes []*jira.IssueType
+}
+
+// BuildCreateRequest assembles a project-type-aware create request from params,
+// shared by the issue and epic create commands. For epics it sets the Epic Name
+// field and (for classic projects only) the Name; for standard issues it sets
+// parent, original estimate, the epic link, and the sub-task handle. This honors
+// the classic vs next-gen distinction the rest of the tool relies on.
+func BuildCreateRequest(params *CreateParams, ctx CreateContext) *jira.CreateRequest {
+	cr := jira.CreateRequest{
+		Project:         ctx.Project,
+		Summary:         params.Summary,
+		Body:            params.Body,
+		Reporter:        params.Reporter,
+		Assignee:        params.Assignee,
+		Priority:        params.Priority,
+		Labels:          params.Labels,
+		Components:      params.Components,
+		FixVersions:     params.FixVersions,
+		AffectsVersions: params.AffectsVersions,
+		CustomFields:    params.CustomFields,
+	}
+
+	if ctx.IsEpic {
+		cr.IssueType = jira.IssueTypeEpic
+		cr.EpicField = viper.GetString("epic.name")
+		// Classic projects carry a dedicated Epic Name field; next-gen
+		// (team-managed) projects treat the epic as a regular issue type.
+		if ctx.ProjectType != jira.ProjectTypeNextGen {
+			cr.Name = params.Name
+		}
+	} else {
+		cr.IssueType = params.IssueType
+		cr.ParentIssueKey = params.ParentIssueKey
+		cr.OriginalEstimate = params.OriginalEstimate
+		cr.EpicField = viper.GetString("epic.link")
+		if handle := cmdutil.GetSubtaskHandle(params.IssueType, ctx.IssueTypes); handle != "" {
+			cr.SubtaskField = handle
+		}
+	}
+
+	cr.ForProjectType(ctx.ProjectType)
+	cr.ForInstallationType(ctx.Installation)
+	if configuredCustomFields, err := GetConfiguredCustomFields(); err == nil {
+		ValidateCustomFields(cr.CustomFields, configuredCustomFields)
+		cr.WithCustomFields(configuredCustomFields)
+	}
+
+	return &cr
+}
+
 // SetCreateFlags sets flags supported by create command.
 func SetCreateFlags(cmd *cobra.Command, prefix string) {
 	custom := make(map[string]string)
