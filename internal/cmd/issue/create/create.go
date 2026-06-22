@@ -34,6 +34,13 @@ $ jira issue create -tStory -s"Issue with custom fields" --custom story-points=3
 # Load description from template file
 $ jira issue create --template /path/to/template.tmpl
 
+# Describe the whole issue in a YAML file, then create it (flags override file values)
+$ jira issue create template > ticket.yml
+$ jira issue create --from-file ticket.yml --no-input
+
+# Read the YAML definition from standard input
+$ cat ticket.yml | jira issue create --from-file -
+
 # Get description from standard input
 $ jira issue create --template -
 
@@ -47,7 +54,8 @@ $ echo "Description from stdin" | jira issue create -s"Summary" -tTask
 # The example below will add "Body from flag" as an issue description
 $ jira issue create -tTask -sSummary -b"Body from flag" --template /path/to/template.tpl`
 
-	flagRaw = "raw"
+	flagRaw      = "raw"
+	flagFromFile = "from-file"
 )
 
 // NewCmdCreate is a create command.
@@ -61,6 +69,8 @@ func NewCmdCreate() *cobra.Command {
 	}
 
 	cmd.Flags().Bool(flagRaw, false, "Print output in JSON format")
+	cmd.Flags().StringP(flagFromFile, "F", "", "Path to a YAML file describing the issue (use - for stdin)")
+	cmd.AddCommand(NewCmdCreateTemplate())
 
 	return &cmd
 }
@@ -77,6 +87,11 @@ func create(cmd *cobra.Command, _ []string) {
 	installation := viper.GetString("installation")
 
 	params := parseFlags(cmd.Flags())
+	if params.FromFile != "" {
+		tf, err := loadTicketFile(params.FromFile)
+		cmdutil.ExitIfError(err)
+		tf.applyTo(params, cmd.Flags().Changed)
+	}
 	client := api.DefaultClient(params.Debug)
 	cc := createCmd{
 		client: client,
@@ -352,6 +367,9 @@ func parseFlags(flags query.FlagParser) *cmdcommon.CreateParams {
 	template, err := flags.GetString("template")
 	cmdutil.ExitIfError(err)
 
+	fromFile, err := flags.GetString(flagFromFile)
+	cmdutil.ExitIfError(err)
+
 	noInput, err := flags.GetBool("no-input")
 	cmdutil.ExitIfError(err)
 
@@ -373,6 +391,7 @@ func parseFlags(flags query.FlagParser) *cmdcommon.CreateParams {
 		OriginalEstimate: originalEstimate,
 		CustomFields:     custom,
 		Template:         template,
+		FromFile:         fromFile,
 		NoInput:          noInput,
 		Debug:            debug,
 	}

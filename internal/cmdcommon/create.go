@@ -38,6 +38,7 @@ type CreateParams struct {
 	OriginalEstimate string
 	CustomFields     map[string]string
 	Template         string
+	FromFile         string
 	NoInput          bool
 	Debug            bool
 }

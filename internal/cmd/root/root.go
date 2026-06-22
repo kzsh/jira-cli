@@ -149,6 +149,7 @@ func cmdRequireToken(cmd string) bool {
 		"help",
 		"jira",
 		"version",
+		"template", // Offline scaffold for 'issue create --from-file'.
 		"completion",
 		"__complete", "__completeNoDesc", // Subcommand name during autocompletion call.
 		"man",
