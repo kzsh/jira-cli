@@ -349,6 +349,49 @@ $ echo "Description from stdin" | jira issue create -s"Summary" -tTask
 ![Markdown render preview](.github/assets/markdown.jpg)
 > The preview above shows markdown template passed in Jira CLI and how it is rendered in the Jira UI.
 
+Instead of passing many flags, you can describe the whole issue in a YAML file and
+create it with `--from-file`. This is handy for a generate-review-create workflow.
+The `template` subcommand prints a commented skeleton you can fill in. Explicit
+flags always take precedence over values from the file.
+
+```sh
+# Generate a YAML skeleton and save it for review
+$ jira issue create template > ticket.yml
+
+# Create the issue from the reviewed file (non-interactive)
+$ jira issue create --from-file ticket.yml --no-input
+
+# Read the YAML definition from standard input
+$ cat ticket.yml | jira issue create --from-file -
+
+# Override a file value with a flag (the flag wins)
+$ jira issue create --from-file ticket.yml -yHigh
+```
+
+The YAML keys mirror the long flag names:
+
+```yaml
+type: Bug
+summary: Login fails
+# parent: PRJ-123
+# priority: High
+# reporter: jdoe
+# assignee: asmith
+body: |
+  Steps to reproduce...
+labels:
+  - urgent
+components:
+  - API
+fix_versions:
+  - v2.0
+affects_versions:
+  - v1.9
+original_estimate: 2h
+custom:
+  story-points: "3"
+```
+
 #### Edit
 The `edit` command lets you edit an issue.
 
