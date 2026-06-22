@@ -97,32 +97,14 @@ func create(cmd *cobra.Command, _ []string) {
 		s := cmdutil.Info("Creating an epic...")
 		defer s.Stop()
 
-		cr := jira.CreateRequest{
-			Project:         project,
-			IssueType:       jira.IssueTypeEpic,
-			Summary:         params.Summary,
-			Body:            params.Body,
-			Reporter:        params.Reporter,
-			Assignee:        params.Assignee,
-			Priority:        params.Priority,
-			Labels:          params.Labels,
-			Components:      params.Components,
-			FixVersions:     params.FixVersions,
-			AffectsVersions: params.AffectsVersions,
-			CustomFields:    params.CustomFields,
-			EpicField:       viper.GetString("epic.name"),
-		}
-		if projectType != jira.ProjectTypeNextGen {
-			cr.Name = params.Name
-		}
-		cr.ForProjectType(projectType)
-		cr.ForInstallationType(installation)
-		if configuredCustomFields, err := cmdcommon.GetConfiguredCustomFields(); err == nil {
-			cmdcommon.ValidateCustomFields(cr.CustomFields, configuredCustomFields)
-			cr.WithCustomFields(configuredCustomFields)
-		}
+		cr := cmdcommon.BuildCreateRequest(params, cmdcommon.CreateContext{
+			Project:      project,
+			ProjectType:  projectType,
+			Installation: installation,
+			IsEpic:       true,
+		})
 
-		resp, err := client.CreateV2(&cr)
+		resp, err := client.CreateV2(cr)
 		if err != nil {
 			return "", err
 		}
