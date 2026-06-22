@@ -108,35 +108,14 @@ func create(cmd *cobra.Command, _ []string) {
 		s := cmdutil.Info("Creating an issue...")
 		defer s.Stop()
 
-		cr := jira.CreateRequest{
-			Project:          project,
-			IssueType:        params.IssueType,
-			ParentIssueKey:   params.ParentIssueKey,
-			Summary:          params.Summary,
-			Body:             params.Body,
-			Reporter:         params.Reporter,
-			Assignee:         params.Assignee,
-			Priority:         params.Priority,
-			Labels:           params.Labels,
-			Components:       params.Components,
-			FixVersions:      params.FixVersions,
-			AffectsVersions:  params.AffectsVersions,
-			OriginalEstimate: params.OriginalEstimate,
-			CustomFields:     params.CustomFields,
-			EpicField:        viper.GetString("epic.link"),
-		}
-		cr.ForProjectType(projectType)
-		cr.ForInstallationType(installation)
-		if configuredCustomFields, err := cmdcommon.GetConfiguredCustomFields(); err == nil {
-			cmdcommon.ValidateCustomFields(cr.CustomFields, configuredCustomFields)
-			cr.WithCustomFields(configuredCustomFields)
-		}
+		cr := cmdcommon.BuildCreateRequest(params, cmdcommon.CreateContext{
+			Project:      project,
+			ProjectType:  projectType,
+			Installation: installation,
+			IssueTypes:   cc.issueTypes,
+		})
 
-		if handle := cmdutil.GetSubtaskHandle(params.IssueType, cc.issueTypes); handle != "" {
-			cr.SubtaskField = handle
-		}
-
-		return client.CreateV2(&cr)
+		return client.CreateV2(cr)
 	}()
 
 	cmdutil.ExitIfError(err)
