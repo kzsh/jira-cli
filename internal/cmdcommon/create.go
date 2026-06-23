@@ -87,70 +87,8 @@ func GetNextAction() *survey.Question {
 	}
 }
 
-// GetMetadata gathers a list of metadata users wants to add.
-func GetMetadata() []*survey.Question {
-	return []*survey.Question{
-		{
-			Name: "metadata",
-			Prompt: &survey.MultiSelect{
-				Message: "What would you like to add?",
-				Options: []string{"Priority", "Components", "Labels", "FixVersions", "AffectsVersions"},
-			},
-		},
-	}
-}
-
-// GetMetadataQuestions prepares metadata question to input from user.
-func GetMetadataQuestions(cat []string) []*survey.Question {
-	var qs []*survey.Question
-
-	for _, c := range cat {
-		switch c {
-		case "Priority":
-			qs = append(qs, &survey.Question{
-				Name:   "priority",
-				Prompt: &survey.Input{Message: "Priority"},
-			})
-		case "Components":
-			qs = append(qs, &survey.Question{
-				Name: "components",
-				Prompt: &survey.Input{
-					Message: "Components",
-					Help:    "Comma separated list of valid components. For eg: BE,FE",
-				},
-			})
-		case "Labels":
-			qs = append(qs, &survey.Question{
-				Name: "labels",
-				Prompt: &survey.Input{
-					Message: "Labels",
-					Help:    "Comma separated list of labels. For eg: backend,urgent",
-				},
-			})
-		case "FixVersions":
-			qs = append(qs, &survey.Question{
-				Name: "fixversions",
-				Prompt: &survey.Input{
-					Message: "Fix Versions",
-					Help:    "Comma separated list of fixVersions. For eg: v1.0-beta,v2.0",
-				},
-			})
-		case "AffectsVersions":
-			qs = append(qs, &survey.Question{
-				Name: "affectsversions",
-				Prompt: &survey.Input{
-					Message: "Affects Versions",
-					Help:    "Comma separated list of affectsVersions. For eg: v1.0-beta,v2.0",
-				},
-			})
-		}
-	}
-
-	return qs
-}
-
 // HandleNoInput handles operations for --no-input flag.
-func HandleNoInput(params *CreateParams) error {
+func HandleNoInput(params *CreateParams, mc *MetadataContext) error {
 	answer := struct{ Action string }{}
 	for answer.Action != ActionSubmit {
 		err := survey.Ask([]*survey.Question{GetNextAction()}, &answer)
@@ -162,41 +100,8 @@ func HandleNoInput(params *CreateParams) error {
 		case ActionCancel:
 			cmdutil.Failed("Action aborted")
 		case ActionMetadata:
-			ans := struct{ Metadata []string }{}
-			err := survey.Ask(GetMetadata(), &ans)
-			if err != nil {
+			if err := handleMetadata(params, mc); err != nil {
 				return err
-			}
-
-			if len(ans.Metadata) > 0 {
-				qs := GetMetadataQuestions(ans.Metadata)
-				ans := struct {
-					Priority        string
-					Labels          string
-					Components      string
-					FixVersions     string
-					AffectsVersions string
-				}{}
-				err := survey.Ask(qs, &ans)
-				if err != nil {
-					return err
-				}
-
-				if ans.Priority != "" {
-					params.Priority = ans.Priority
-				}
-				if len(ans.Labels) > 0 {
-					params.Labels = strings.Split(ans.Labels, ",")
-				}
-				if len(ans.Components) > 0 {
-					params.Components = strings.Split(ans.Components, ",")
-				}
-				if len(ans.FixVersions) > 0 {
-					params.FixVersions = strings.Split(ans.FixVersions, ",")
-				}
-				if len(ans.AffectsVersions) > 0 {
-					params.AffectsVersions = strings.Split(ans.AffectsVersions, ",")
-				}
 			}
 		}
 	}

@@ -1,0 +1,48 @@
+# Ticket definition for "jira issue create --from-file".
+# Remove the fields you do not need. Strings may be quoted or left bare.
+# available types: Epic, Subtask, Task, Story, Bug
+type: Bug                 # required (non-interactive): issue type, e.g. Bug, Task, Story
+summary: "Login session expires prematurely when 'Remember Me' is checked"  # required: short title
+parent: WEB-451           # epic link, or parent key when creating a sub-task
+priority: High            # e.g. High, Medium, Low
+reporter: jane.doe        # username, email or display name
+assignee: bob.smith       # username, email or display name
+body: |                   # multiline description
+  ## Description
+  Users report that their session is expiring after ~15 minutes even when the
+  "Remember Me" checkbox is selected at login. Expected behaviour is a 30-day
+  persistent session.
+
+  ## Steps to Reproduce
+  1. Navigate to https://app.example.com/login
+  2. Enter valid credentials
+  3. Check the **Remember Me** checkbox
+  4. Click **Sign In**
+  5. Leave the browser idle for 20 minutes
+  6. Attempt any authenticated action
+
+  ## Expected Result
+  Session remains active for 30 days (per the cookie's `max-age`).
+
+  ## Actual Result
+  Server responds with `401 Unauthorized` after ~15 minutes of inactivity.
+
+  ## Environment
+  - Browser: Chrome 126, Firefox 128
+  - OS: macOS 15.1, Windows 11
+  - API version: v2.4.1
+labels:
+  - backend
+  - auth
+  - regression
+components:
+  - API
+  - Authentication
+fix_versions:
+  - v2.5.0
+affects_versions:
+  - v2.4.1
+original_estimate: 4h     # e.g. 2h, 1d
+custom:                    # custom field handles -> values
+  story-points: "5"
+  severity: "S2"

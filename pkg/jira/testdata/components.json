@@ -1,0 +1,14 @@
+[
+  {
+    "id": "10000",
+    "name": "API"
+  },
+  {
+    "id": "10001",
+    "name": "Frontend"
+  },
+  {
+    "id": "10002",
+    "name": "Authentication"
+  }
+]

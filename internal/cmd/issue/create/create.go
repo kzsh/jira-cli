@@ -97,7 +97,8 @@ func create(cmd *cobra.Command, _ []string) {
 	cmdutil.ExitIfError(cc.askQuestions())
 
 	if !params.NoInput {
-		err := cmdcommon.HandleNoInput(params)
+		mc := &cmdcommon.MetadataContext{Client: client, Project: project}
+		err := cmdcommon.HandleNoInput(params, mc)
 		cmdutil.ExitIfError(err)
 	}
 
